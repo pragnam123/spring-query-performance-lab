@@ -1,0 +1,13 @@
+﻿                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..27.90 rows=51 width=54) (actual time=0.037..0.210 rows=51 loops=1)
+   Buffers: shared hit=55
+   ->  Index Scan using idx_payments_created_id on payments  (cost=0.42..5358.26 rows=9942 width=54) (actual time=0.036..0.206 rows=51 loops=1)
+         Index Cond: (ROW(created_at, id) < ROW('2026-02-06 13:24:35+00'::timestamp with time zone, 40029))
+         Buffers: shared hit=55
+ Planning:
+   Buffers: shared hit=150
+ Planning Time: 0.789 ms
+ Execution Time: 0.299 ms
+(9 rows)
+

@@ -1,0 +1,28 @@
+﻿=== Offset Pagination Query 1: Fetch page 1800 (OFFSET 90000, LIMIT 50) ===
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=7700.72..7705.00 rows=50 width=54) (actual time=28.940..28.959 rows=50 loops=1)
+   Buffers: shared hit=90441
+   ->  Index Scan using idx_payments_created_id on payments  (cost=0.42..8556.31 rows=100000 width=54) (actual time=0.040..26.850 rows=90050 loops=1)
+         Buffers: shared hit=90441
+ Planning:
+   Buffers: shared hit=151
+ Planning Time: 1.052 ms
+ Execution Time: 29.011 ms
+(8 rows)
+
+
+=== Offset Pagination Query 2: Spring Data Page total count ===
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=2310.29..2310.30 rows=1 width=8) (actual time=6.785..6.786 rows=1 loops=1)
+   Buffers: shared hit=140
+   ->  Index Only Scan using idx_payments_customer_id on payments  (cost=0.29..2060.29 rows=100000 width=0) (actual time=0.051..3.985 rows=100000 loops=1)
+         Heap Fetches: 0
+         Buffers: shared hit=140
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.168 ms
+ Execution Time: 6.803 ms
+(9 rows)
+

@@ -1,0 +1,27 @@
+﻿                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.70..1421.57 rows=50 width=101) (actual time=0.147..2.150 rows=50 loops=1)
+   Buffers: shared hit=596
+   ->  Nested Loop  (cost=0.70..2841749.25 rows=100000 width=101) (actual time=0.146..2.145 rows=50 loops=1)
+         Buffers: shared hit=596
+         ->  Index Scan using idx_payments_created_id on payments p  (cost=0.42..8556.31 rows=100000 width=55) (actual time=0.028..0.185 rows=50 loops=1)
+               Buffers: shared hit=53
+         ->  Index Scan using customers_pkey on customers c  (cost=0.28..0.30 rows=1 width=46) (actual time=0.002..0.002 rows=1 loops=50)
+               Index Cond: (id = p.customer_id)
+               Buffers: shared hit=150
+         SubPlan 1
+           ->  Aggregate  (cost=28.02..28.03 rows=1 width=8) (actual time=0.036..0.036 rows=1 loops=50)
+                 Buffers: shared hit=393
+                 ->  Bitmap Heap Scan on payment_events e  (cost=4.47..28.00 rows=6 width=8) (actual time=0.018..0.031 rows=5 loops=50)
+                       Recheck Cond: (payment_id = p.id)
+                       Heap Blocks: exact=243
+                       Buffers: shared hit=393
+                       ->  Bitmap Index Scan on idx_payment_events_payment_id  (cost=0.00..4.47 rows=6 width=0) (actual time=0.014..0.014 rows=5 loops=50)
+                             Index Cond: (payment_id = p.id)
+                             Buffers: shared hit=150
+ Planning:
+   Buffers: shared hit=299
+ Planning Time: 2.148 ms
+ Execution Time: 2.266 ms
+(23 rows)
+

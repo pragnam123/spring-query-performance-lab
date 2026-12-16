@@ -1,0 +1,13 @@
+﻿                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..113.56 rows=50 width=76) (actual time=0.049..0.362 rows=50 loops=1)
+   Buffers: shared hit=50 read=3
+   ->  Index Scan using idx_payment_events_type_created on payment_events  (cost=0.42..21761.44 rows=9617 width=76) (actual time=0.048..0.358 rows=50 loops=1)
+         Index Cond: ((event_type)::text = 'DISPUTE_OPENED'::text)
+         Buffers: shared hit=50 read=3
+ Planning:
+   Buffers: shared hit=139 read=1
+ Planning Time: 0.954 ms
+ Execution Time: 0.393 ms
+(9 rows)
+

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>spring-query-performance-lab | Live JPA Benchmark Lab</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --slow: #ef4444;
+      --fixed: #22c55e;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1.25rem;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; }
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+    .stat-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 0.2rem; color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .card h2 { margin: 0; font-size: 1.1rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    .metrics { display: flex; flex-direction: column; gap: 0.6rem; }
+    .row { display: flex; flex-direction: column; gap: 0.25rem; }
+    .row-head { display: flex; justify-content: space-between; font-size: 0.85rem; }
+    .bar-track {
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .bar-slow { background: var(--slow); }
+    .bar-fixed { background: var(--fixed); }
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 0.65rem;
+    }
+    .match-ok { color: var(--fixed); font-weight: 700; }
+    .match-fail { color: var(--slow); font-weight: 700; }
+    code { color: var(--accent); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>spring-query-performance-lab</h1>
+        <div class="subtitle">Run live before/after queries against PostgreSQL and inspect latency, SQL query count, and payload equality.</div>
+      </div>
+      <button id="runAllBtn" onclick="runAll()">Run All 3 Live Comparisons</button>
+    </header>
+
+    <section class="stats-bar">
+      <div class="stat">
+        <div class="stat-label">Customers</div>
+        <div class="stat-value" id="statCustomers">...</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Payments</div>
+        <div class="stat-value" id="statPayments">...</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Payment Events</div>
+        <div class="stat-value" id="statEvents">...</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card" id="card-n1">
+        <h2>1. N+1 Queries vs DTO Projection</h2>
+        <p>Loads latest 50 payments with customer details and event counts.</p>
+        <div class="metrics">
+          <div class="row">
+            <div class="row-head"><span>Slow (Lazy Loop)</span><span id="n1-slow-label">—</span></div>
+            <div class="bar-track"><div id="n1-slow-bar" class="bar-fill bar-slow" style="width: 0%"></div></div>
+          </div>
+          <div class="row">
+            <div class="row-head"><span>Fixed (DTO Projection)</span><span id="n1-fixed-label">—</span></div>
+            <div class="bar-track"><div id="n1-fixed-bar" class="bar-fill bar-fixed" style="width: 0%"></div></div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span id="n1-match">Ready</span>
+          <button onclick="runCase('n1')">Compare Live</button>
+        </div>
+      </article>
+
+      <article class="card" id="card-idx">
+        <h2>2. Missing Index vs Composite Index</h2>
+        <p>Filters 500k events for <code>DISPUTE_OPENED</code> ordered newest-first.</p>
+        <div class="metrics">
+          <div class="row">
+            <div class="row-head"><span>Slow (Seq Scan)</span><span id="idx-slow-label">—</span></div>
+            <div class="bar-track"><div id="idx-slow-bar" class="bar-fill bar-slow" style="width: 0%"></div></div>
+          </div>
+          <div class="row">
+            <div class="row-head"><span>Fixed (Index Scan)</span><span id="idx-fixed-label">—</span></div>
+            <div class="bar-track"><div id="idx-fixed-bar" class="bar-fill bar-fixed" style="width: 0%"></div></div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span id="idx-match">Ready</span>
+          <button onclick="runCase('idx')">Compare Live</button>
+        </div>
+      </article>
+
+      <article class="card" id="card-page">
+        <h2>3. Offset vs Keyset Pagination</h2>
+        <p>Fetches the exact same 50-row page at 90% table depth (page 1800).</p>
+        <div class="metrics">
+          <div class="row">
+            <div class="row-head"><span>Slow (OFFSET + COUNT)</span><span id="page-slow-label">—</span></div>
+            <div class="bar-track"><div id="page-slow-bar" class="bar-fill bar-slow" style="width: 0%"></div></div>
+          </div>
+          <div class="row">
+            <div class="row-head"><span>Fixed (Keyset Cursor)</span><span id="page-fixed-label">—</span></div>
+            <div class="bar-track"><div id="page-fixed-bar" class="bar-fill bar-fixed" style="width: 0%"></div></div>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span id="page-match">Ready</span>
+          <button onclick="runCase('page')">Compare Live</button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    let totalPayments = 100000;
+
+    async function loadStats() {
+      const res = await fetch('/api/payments/stats');
+      const data = await res.json();
+      totalPayments = data.paymentsCount;
+      document.getElementById('statCustomers').textContent = data.customersCount.toLocaleString();
+      document.getElementById('statPayments').textContent = data.paymentsCount.toLocaleString();
+      document.getElementById('statEvents').textContent = data.paymentEventsCount.toLocaleString();
+    }
+
+    async function timedFetch(url) {
+      const start = performance.now();
+      const res = await fetch(url);
+      const text = await res.text();
+      const ms = performance.now() - start;
+      const queries = res.headers.get('X-SQL-Query-Count') || '?';
+      return { ms, queries, text, ok: res.ok };
+    }
+
+    async function getUrlsForCase(key) {
+      if (key === 'n1') {
+        return {
+          slow: '/api/payments/n-plus-one/slow?limit=50',
+          fixed: '/api/payments/n-plus-one/fixed?limit=50'
+        };
+      }
+      if (key === 'idx') {
+        return {
+          slow: '/api/payments/index/slow?eventType=DISPUTE_OPENED&limit=50',
+          fixed: '/api/payments/index/fixed?eventType=DISPUTE_OPENED&limit=50'
+        };
+      }
+      const deepPage = Math.max(1, Math.floor((totalPayments * 0.9) / 50));
+      const prevRes = await fetch(`/api/payments/pagination/slow?page=${deepPage - 1}&size=50`);
+      const prev = await prevRes.json();
+      const cursor = encodeURIComponent(prev.nextCursorCreatedAt);
+      return {
+        slow: `/api/payments/pagination/slow?page=${deepPage}&size=50`,
+        fixed: `/api/payments/pagination/fixed?cursorCreatedAt=${cursor}&cursorId=${prev.nextCursorId}&size=50`
+      };
+    }
+
+    async function runCase(key) {
+      const matchEl = document.getElementById(`${key}-match`);
+      matchEl.textContent = 'Running...';
+      matchEl.className = '';
+
+      const urls = await getUrlsForCase(key);
+      const slow = await timedFetch(urls.slow);
+      const fixed = await timedFetch(urls.fixed);
+
+      const maxMs = Math.max(slow.ms, fixed.ms, 1);
+      document.getElementById(`${key}-slow-label`).textContent =
+        `${slow.ms.toFixed(1)} ms | ${slow.queries} SQL`;
+      document.getElementById(`${key}-fixed-label`).textContent =
+        `${fixed.ms.toFixed(1)} ms | ${fixed.queries} SQL`;
+
+      document.getElementById(`${key}-slow-bar`).style.width = `${(slow.ms / maxMs) * 100}%`;
+      document.getElementById(`${key}-fixed-bar`).style.width = `${Math.max(4, (fixed.ms / maxMs) * 100)}%`;
+
+      const identical = slow.ok && fixed.ok && slow.text === fixed.text;
+      const speedup = (slow.ms / Math.max(fixed.ms, 0.1)).toFixed(1);
+      if (identical) {
+        matchEl.textContent = `Payloads Identical | ${speedup}x faster`;
+        matchEl.className = 'match-ok';
+      } else {
+        matchEl.textContent = 'Payload Mismatch!';
+        matchEl.className = 'match-fail';
+      }
+    }
+
+    async function runAll() {
+      const btn = document.getElementById('runAllBtn');
+      btn.disabled = true;
+      try {
+        await runCase('n1');
+        await runCase('idx');
+        await runCase('page');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadStats();
+  </script>
+</body>
+</html>

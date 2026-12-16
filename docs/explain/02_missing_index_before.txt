@@ -1,0 +1,26 @@
+﻿DROP INDEX
+ANALYZE
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=10405.46..10411.30 rows=50 width=76) (actual time=13.892..17.632 rows=50 loops=1)
+   Buffers: shared hit=6755
+   ->  Gather Merge  (cost=10405.46..11348.66 rows=8084 width=76) (actual time=13.891..17.626 rows=50 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=6755
+         ->  Sort  (cost=9405.44..9415.54 rows=4042 width=76) (actual time=10.592..10.596 rows=40 loops=3)
+               Sort Key: created_at DESC, id DESC
+               Sort Method: top-N heapsort  Memory: 36kB
+               Buffers: shared hit=6755
+               Worker 0:  Sort Method: top-N heapsort  Memory: 35kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 36kB
+               ->  Parallel Seq Scan on payment_events  (cost=0.00..9271.17 rows=4042 width=76) (actual time=0.013..10.091 rows=3297 loops=3)
+                     Filter: ((event_type)::text = 'DISPUTE_OPENED'::text)
+                     Rows Removed by Filter: 163370
+                     Buffers: shared hit=6667
+ Planning:
+   Buffers: shared hit=50
+ Planning Time: 0.558 ms
+ Execution Time: 17.708 ms
+(20 rows)
+
